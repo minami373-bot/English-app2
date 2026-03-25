@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>貯金アプリ</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&family=Noto+Sans+JP:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#fdf6ec;--warm:#f9edd8;--peach:#f4b89a;--coral:#e8735a;
+  --rose:#d94f6b;--gold:#f0c040;--text:#3a2a20;--muted:#9a8070;--card:#fff9f2;
+  --dc:#e8735a;--wc:#5aab93;--mc:#7b6ccc;--nc:#e0954a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;
+  background-image:radial-gradient(circle at 10% 10%,rgba(244,184,154,.2) 0%,transparent 40%),radial-gradient(circle at 90% 80%,rgba(126,200,176,.15) 0%,transparent 40%);}
+
+/* ── Top nav ── */
+.top-nav{position:sticky;top:0;z-index:50;background:rgba(253,246,236,.95);backdrop-filter:blur(10px);
+padding:8px 10px 0;max-width:480px;margin:0 auto;border-bottom:2px solid #f0e4d4;}
+.nav-tabs{display:flex;gap:0;}
+.nav-tab{flex:1;border:none;background:none;padding:8px 2px 7px;font-family:‘Zen Maru Gothic’,sans-serif;
+font-size:.75rem;font-weight:700;color:var(–muted);cursor:pointer;transition:all .2s;
+display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;}
+.nav-tab .ni{font-size:.95rem;}
+.nav-tab::after{content:’’;position:absolute;bottom:-2px;left:10%;right:10%;height:3px;border-radius:99px;background:transparent;transition:background .25s;}
+.nav-tab.active[data-p=“daily”]  {color:var(–dc);}.nav-tab.active[data-p=“daily”]::after  {background:var(–dc);}
+.nav-tab.active[data-p=“weekly”] {color:var(–wc);}.nav-tab.active[data-p=“weekly”]::after {background:var(–wc);}
+.nav-tab.active[data-p=“monthly”]{color:var(–mc);}.nav-tab.active[data-p=“monthly”]::after{background:var(–mc);}
+.nav-tab.active[data-p=“new”]    {color:var(–nc);}.nav-tab.active[data-p=“new”]::after    {background:var(–nc);}
+
+/* ── Pages ── */
+.page{display:none;}.page.active{display:block;}
+.container{max-width:480px;margin:0 auto;padding:16px 14px 110px;}
+
+/* ── Shared savings card (top of each page) ── */
+.shared-sav{background:var(–card);border-radius:22px;padding:16px 18px;margin-bottom:12px;
+box-shadow:0 4px 18px rgba(232,115,90,.1);animation:fadeUp .4s ease both;}
+.sav-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px;}
+.sav-lbl{font-size:.66rem;color:var(–muted);letter-spacing:.08em;text-transform:uppercase;}
+.sav-amt{font-family:‘Zen Maru Gothic’,sans-serif;font-size:2rem;font-weight:900;line-height:1;margin-top:2px;color:var(–coral);}
+.sav-amt span{font-size:.85rem;color:var(–muted);font-weight:400;}
+.jar{font-size:2.2rem;}
+.prog-lbl{display:flex;justify-content:space-between;font-size:.68rem;color:var(–muted);margin-bottom:4px;}
+.prog-bar{background:var(–warm);border-radius:99px;height:8px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:99px;transition:width .8s cubic-bezier(.34,1.56,.64,1);background:linear-gradient(90deg,var(–peach),var(–coral));}
+.sav-sub{font-size:.64rem;color:var(–muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;}
+.sav-sub span{display:flex;align-items:center;gap:3px;}
+
+/* ── Goal card ── */
+.goal-card{background:var(–card);border-radius:18px;padding:13px 16px;margin-bottom:12px;
+box-shadow:0 3px 12px rgba(0,0,0,.05);animation:fadeUp .4s ease .05s both;}
+.goal-hdr{display:flex;justify-content:space-between;align-items:center;}
+.goal-lbl{font-size:.66rem;color:var(–muted);letter-spacing:.08em;text-transform:uppercase;}
+.goal-row{display:flex;align-items:center;gap:7px;margin-top:3px;flex-wrap:wrap;}
+.goal-nm{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.92rem;font-weight:700;}
+.goal-pr{font-size:.8rem;font-weight:700;color:#5aab93;}
+.edit-goal-btn{background:none;border:1.5px solid #7ec8b0;color:#5aab93;border-radius:9px;padding:3px 9px;font-size:.68rem;cursor:pointer;font-family:‘Noto Sans JP’,sans-serif;transition:all .2s;white-space:nowrap;}
+.edit-goal-btn:hover{background:#7ec8b0;color:white;}
+.goal-edit{display:none;flex-direction:column;gap:6px;margin-top:9px;}
+.goal-edit.open{display:flex;}
+.goal-edit input{border:1.5px solid #e8ddd4;border-radius:9px;padding:7px 11px;font-family:‘Noto Sans JP’,sans-serif;font-size:.82rem;color:var(–text);background:var(–warm);outline:none;transition:border-color .2s;}
+.goal-edit input:focus{border-color:#7ec8b0;}
+.goal-edit-row{display:flex;gap:6px;}
+.btn-sv{background:#5aab93;color:white;border:none;border-radius:9px;padding:7px 13px;font-size:.76rem;cursor:pointer;font-family:‘Noto Sans JP’,sans-serif;font-weight:700;transition:all .2s;flex:1;}
+.btn-sv:hover{background:#7ec8b0;}
+
+/* ── Header ── */
+.hdr{text-align:center;margin-bottom:12px;animation:fadeUp .4s ease;}
+.hdr h1{font-family:‘Zen Maru Gothic’,sans-serif;font-size:1.45rem;font-weight:900;}
+.hdr h1.dc{color:var(–dc);}.hdr h1.wc{color:var(–wc);}.hdr h1.mc{color:var(–mc);}.hdr h1.nc{color:var(–nc);}
+.hdr .sub{font-size:.7rem;color:var(–muted);margin-top:2px;}
+
+/* ── Calendar: month view ── */
+.cal-card{background:var(–card);border-radius:22px;padding:14px 16px;margin-bottom:12px;
+box-shadow:0 3px 12px rgba(0,0,0,.05);animation:fadeUp .4s ease .1s both;}
+.cal-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.cal-title{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.88rem;font-weight:700;}
+.cal-nav{display:flex;gap:5px;align-items:center;}
+.cal-nav button,.ms-nav button,.week-nav button{background:none;border:1.5px solid #e8ddd4;border-radius:7px;width:24px;height:24px;cursor:pointer;font-size:.78rem;color:var(–muted);transition:all .2s;display:flex;align-items:center;justify-content:center;}
+.cal-nav button:hover,.ms-nav button:hover,.week-nav button:hover{background:var(–warm);}
+.cal-prd,.ms-yr,.week-range{font-size:.78rem;color:var(–text);font-weight:700;text-align:center;}
+.cal-prd{min-width:60px;}.ms-yr{min-width:52px;}.week-range{min-width:96px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.cal-dow{text-align:center;font-size:.58rem;color:var(–muted);padding:1px 0 4px;font-weight:700;}
+.cal-dow:first-child{color:#e88080;}.cal-dow:last-child{color:#8080e0;}
+.cal-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:8px;gap:1px;}
+.cal-day.today{background:var(–warm);font-weight:700;}
+.cal-day.omit .dn{color:#d0c0b8;}
+.dn{font-size:.66rem;line-height:1;}
+.drow{display:flex;gap:1.5px;flex-wrap:wrap;justify-content:center;max-width:22px;}
+.dot{width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+.cal-legend{display:flex;gap:8px;margin-top:8px;justify-content:center;flex-wrap:wrap;}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:.64rem;color:var(–muted);}
+.leg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+/* ── Week view ── */
+.week-card{background:var(–card);border-radius:22px;padding:14px 16px;margin-bottom:12px;
+box-shadow:0 3px 12px rgba(0,0,0,.05);animation:fadeUp .4s ease .1s both;}
+.week-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.week-title{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.88rem;font-weight:700;}
+.week-nav{display:flex;gap:5px;align-items:center;}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.wcol{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.wdow{font-size:.58rem;color:var(–muted);font-weight:700;}
+.wdow.wsun{color:#e88080;}.wdow.wsat{color:#8080e0;}
+.wcell{width:100%;aspect-ratio:.85;border-radius:8px;background:var(–warm);
+display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:3px 1px;gap:2px;}
+.wcell.wtoday{background:#e8f4f0;outline:2px solid var(–wc);}
+.wdn{font-size:.66rem;font-weight:700;line-height:1;}
+.wdots{display:flex;flex-direction:column;gap:2px;align-items:center;}
+.wdot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+
+/* ── Monthly summary view ── */
+.ms-card{background:var(–card);border-radius:22px;padding:14px 16px;margin-bottom:12px;
+box-shadow:0 3px 12px rgba(0,0,0,.05);animation:fadeUp .4s ease .1s both;}
+.ms-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.ms-title{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.88rem;font-weight:700;}
+.ms-nav{display:flex;gap:5px;align-items:center;}
+.ms-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.ms-cell{border-radius:11px;padding:8px 5px;background:var(–warm);display:flex;flex-direction:column;align-items:center;gap:3px;}
+.ms-cell.ms-cur{background:#ede8f8;outline:2px solid var(–mc);}
+.ms-mn{font-size:.74rem;font-weight:700;}
+.ms-dots{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:44px;}
+.ms-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+
+/* ── Cat tabs ── */
+.tabs-wrap{margin-bottom:10px;animation:fadeUp .4s ease .15s both;}
+.tabs-sc{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;}
+.tabs-sc::-webkit-scrollbar{display:none;}
+.ctab{flex-shrink:0;border:none;border-radius:12px;padding:8px 11px;font-family:‘Zen Maru Gothic’,sans-serif;font-size:.76rem;font-weight:700;cursor:pointer;transition:all .25s;display:flex;flex-direction:column;align-items:center;gap:1px;background:var(–card);color:var(–muted);box-shadow:0 2px 6px rgba(0,0,0,.05);min-width:62px;}
+.ctab .ci{font-size:.95rem;}.ctab .cc{font-size:.56rem;font-weight:400;}
+.ctab.active{color:white;}
+.add-cat-btn{flex-shrink:0;border:1.5px dashed #e0d0c4;border-radius:12px;padding:8px 10px;background:none;color:var(–muted);cursor:pointer;font-size:.95rem;transition:all .2s;min-width:40px;display:flex;align-items:center;justify-content:center;}
+.add-cat-btn:hover{background:var(–warm);border-color:var(–peach);}
+
+/* ── Section header ── */
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.sec-title{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.86rem;font-weight:700;}
+.sec-right{display:flex;align-items:center;gap:6px;}
+.prd-badge{font-size:.64rem;color:var(–muted);background:var(–warm);padding:3px 9px;border-radius:99px;}
+.del-cat{background:none;border:none;font-size:.7rem;color:#d0c0b8;cursor:pointer;padding:2px 3px;transition:color .2s;}
+.del-cat:hover{color:var(–rose);}
+
+/* ── Todo list ── */
+.todo-list{display:flex;flex-direction:column;gap:6px;min-height:36px;}
+.empty-msg{text-align:center;color:var(–muted);font-size:.78rem;padding:16px;}
+.titem{background:var(–card);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 7px rgba(0,0,0,.05);transition:all .3s cubic-bezier(.34,1.56,.64,1);cursor:pointer;border:1.5px solid transparent;}
+.titem:hover{transform:translateY(-2px);}
+.titem.done .ttxt{text-decoration:line-through;color:var(–muted);}
+.tchk{width:22px;height:22px;border-radius:50%;border:2px solid #e0d0c4;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .3s;background:white;}
+.tchk svg{width:10px;height:10px;stroke:white;stroke-width:2.5;opacity:0;transform:scale(0);transition:all .3s cubic-bezier(.34,1.56,.64,1);}
+.titem.done .tchk svg{opacity:1;transform:scale(1);}
+.ttxt{flex:1;font-size:.84rem;line-height:1.4;transition:color .3s;min-width:0;}
+.tcoin{font-size:.66rem;font-weight:700;padding:2px 6px;border-radius:99px;flex-shrink:0;white-space:nowrap;border:1px solid transparent;}
+.titem.done .tcoin{opacity:.7;}
+.tactions{display:flex;gap:2px;flex-shrink:0;}
+.ibtn{background:none;border:none;color:#d0c0b8;cursor:pointer;padding:3px;font-size:.78rem;transition:color .2s;line-height:1;border-radius:6px;}
+.ibtn:hover{color:var(–rose);}
+.ibtn.edit-btn:hover{color:var(–wc);}
+
+/* ── Inline edit row ── */
+.tedit-row{display:none;gap:5px;margin-top:6px;padding-top:6px;border-top:1px solid #f0e8e0;}
+.tedit-row.open{display:flex;}
+.tedit-in{flex:1;border:1.5px solid #e8ddd4;border-radius:9px;padding:6px 10px;font-family:‘Noto Sans JP’,sans-serif;font-size:.82rem;color:var(–text);background:var(–warm);outline:none;min-width:0;}
+.tedit-in:focus{border-color:var(–peach);}
+.tedit-price{width:64px;flex-shrink:0;border:1.5px solid #e8ddd4;border-radius:9px;padding:6px 7px;font-family:‘Noto Sans JP’,sans-serif;font-size:.78rem;color:var(–text);background:var(–warm);outline:none;text-align:center;}
+.tedit-ok{background:var(–wc);color:white;border:none;border-radius:9px;padding:6px 11px;font-size:.76rem;cursor:pointer;font-family:‘Noto Sans JP’,sans-serif;font-weight:700;flex-shrink:0;}
+
+/* ── Completion banner ── */
+.cbanner{display:none;background:linear-gradient(135deg,#fff8e1,#fff3e0);border:2px solid rgba(240,192,64,.35);border-radius:12px;padding:10px;text-align:center;margin-bottom:10px;}
+.cbanner.show{display:block;animation:pulse 2.5s infinite;}
+.cbanner p{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.82rem;font-weight:700;color:var(–coral);margin-top:2px;}
+@keyframes pulse{0%,100%{box-shadow:0 4px 16px rgba(240,192,64,.15);}50%{box-shadow:0 4px 24px rgba(240,192,64,.35);}}
+
+/* ── Add row ── */
+.add-sec{margin-top:11px;}
+.add-row{display:flex;gap:6px;}
+.add-in{flex:1;border:1.5px solid #e8ddd4;border-radius:12px;padding:10px 12px;font-family:‘Noto Sans JP’,sans-serif;font-size:.84rem;color:var(–text);background:var(–card);outline:none;transition:all .2s;box-shadow:0 2px 5px rgba(0,0,0,.04);min-width:0;}
+.add-in::placeholder{color:#c0b0a8;}
+.price-in{width:68px;flex-shrink:0;border:1.5px solid #e8ddd4;border-radius:12px;padding:10px 6px;font-family:‘Noto Sans JP’,sans-serif;font-size:.78rem;color:var(–text);background:var(–card);outline:none;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.04);}
+.price-in::placeholder{color:#c0b0a8;font-size:.66rem;}
+.add-btn{color:white;border:none;border-radius:12px;padding:10px 13px;font-size:1.1rem;cursor:pointer;transition:all .2s;flex-shrink:0;}
+.add-btn:hover{transform:translateY(-2px);}
+
+/* ══════════════════════
+LOG PAGE
+══════════════════════ */
+.new-wrap{max-width:480px;margin:0 auto;padding:16px 14px 110px;}
+.log-tabs-wrap{margin-bottom:10px;animation:fadeUp .4s ease .05s both;}
+.log-tabs-sc{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;}
+.log-tabs-sc::-webkit-scrollbar{display:none;}
+.ltab{flex-shrink:0;border:none;border-radius:12px;padding:8px 13px;font-family:‘Zen Maru Gothic’,sans-serif;font-size:.76rem;font-weight:700;cursor:pointer;transition:all .25s;background:var(–card);color:var(–muted);box-shadow:0 2px 6px rgba(0,0,0,.05);}
+.ltab.active{background:var(–nc);color:white;box-shadow:0 4px 12px rgba(224,149,74,.28);}
+.add-ltab-btn{flex-shrink:0;border:1.5px dashed #e0d0c4;border-radius:12px;padding:8px 10px;background:none;color:var(–muted);cursor:pointer;font-size:.95rem;transition:all .2s;min-width:40px;display:flex;align-items:center;justify-content:center;}
+.add-ltab-btn:hover{background:var(–warm);}
+
+.log-sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.log-sec-title{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.86rem;font-weight:700;color:var(–nc);}
+.del-ltab{background:none;border:none;font-size:.7rem;color:#d0c0b8;cursor:pointer;padding:2px 3px;transition:color .2s;}
+.del-ltab:hover{color:var(–rose);}
+
+.log-list{display:flex;flex-direction:column;gap:7px;min-height:36px;}
+.log-empty{text-align:center;color:var(–muted);font-size:.78rem;padding:18px;}
+.log-item{background:var(–card);border-radius:12px;padding:11px 13px;display:flex;align-items:flex-start;gap:9px;box-shadow:0 2px 7px rgba(0,0,0,.05);animation:fadeUp .3s ease;}
+.log-icon{font-size:1.35rem;flex-shrink:0;margin-top:1px;}
+.log-body{flex:1;min-width:0;}
+.log-title{font-size:.85rem;font-weight:700;word-break:break-all;}
+.log-meta{display:flex;gap:8px;margin-top:3px;flex-wrap:wrap;}
+.log-date{font-size:.64rem;color:var(–muted);}
+.log-note{font-size:.7rem;color:var(–muted);word-break:break-all;}
+.log-coin-badge{font-size:.64rem;font-weight:700;color:var(–nc);background:rgba(224,149,74,.12);border:1px solid rgba(224,149,74,.25);padding:1px 7px;border-radius:99px;}
+.log-actions{display:flex;gap:2px;flex-shrink:0;}
+.log-ibtn{background:none;border:none;color:#d0c0b8;cursor:pointer;padding:3px;font-size:.78rem;transition:color .2s;line-height:1;border-radius:6px;}
+.log-ibtn:hover{color:var(–rose);}
+.log-ibtn.edit-btn:hover{color:var(–nc);}
+
+/* log inline edit */
+.ledit-row{display:none;gap:5px;margin-top:6px;padding-top:6px;border-top:1px solid #f0e8e0;flex-direction:column;}
+.ledit-row.open{display:flex;}
+.ledit-in{border:1.5px solid #e8ddd4;border-radius:9px;padding:6px 10px;font-family:‘Noto Sans JP’,sans-serif;font-size:.82rem;color:var(–text);background:var(–warm);outline:none;width:100%;}
+.ledit-in:focus{border-color:var(–nc);}
+.ledit-btns{display:flex;gap:5px;}
+.ledit-ok{background:var(–nc);color:white;border:none;border-radius:9px;padding:6px 13px;font-size:.76rem;cursor:pointer;font-family:‘Noto Sans JP’,sans-serif;font-weight:700;}
+.ledit-cancel{background:var(–warm);color:var(–muted);border:none;border-radius:9px;padding:6px 10px;font-size:.76rem;cursor:pointer;}
+
+.log-add-form{background:var(–card);border-radius:16px;padding:12px 14px;margin-top:11px;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+.log-form-title{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.8rem;font-weight:700;color:var(–nc);margin-bottom:8px;}
+.log-field{margin-bottom:7px;}
+.log-field label{font-size:.66rem;color:var(–muted);display:block;margin-bottom:3px;}
+.log-field input,.log-field textarea{width:100%;border:1.5px solid #e8ddd4;border-radius:10px;padding:7px 10px;font-family:‘Noto Sans JP’,sans-serif;font-size:.82rem;color:var(–text);background:var(–warm);outline:none;transition:border-color .2s;}
+.log-field input:focus,.log-field textarea:focus{border-color:var(–nc);}
+.log-field textarea{resize:vertical;min-height:56px;}
+.log-submit{width:100%;background:linear-gradient(135deg,#f0b878,var(–nc));color:white;border:none;border-radius:11px;padding:10px;font-family:‘Zen Maru Gothic’,sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 12px rgba(224,149,74,.25);margin-top:2px;}
+.log-submit:hover{transform:translateY(-1px);}
+
+/* ── Modal ── */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(58,42,32,.35);z-index:100;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px);}
+.modal-ov.open{display:flex;}
+.modal{background:var(–card);border-radius:20px;padding:20px 18px;width:100%;max-width:340px;box-shadow:0 20px 60px rgba(0,0,0,.15);animation:modalIn .3s cubic-bezier(.34,1.56,.64,1);}
+@keyframes modalIn{from{opacity:0;transform:scale(.9) translateY(10px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.modal h3{font-family:‘Zen Maru Gothic’,sans-serif;font-size:.98rem;font-weight:700;margin-bottom:13px;}
+.mfield{margin-bottom:9px;}
+.mfield label{font-size:.68rem;color:var(–muted);display:block;margin-bottom:3px;}
+.mfield input{width:100%;border:1.5px solid #e8ddd4;border-radius:9px;padding:7px 11px;font-family:‘Noto Sans JP’,sans-serif;font-size:.84rem;color:var(–text);background:var(–warm);outline:none;}
+.mfield input:focus{border-color:var(–peach);}
+.emo-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.eo{border:1.5px solid #e8ddd4;border-radius:8px;padding:5px;font-size:.95rem;cursor:pointer;text-align:center;transition:all .2s;background:white;}
+.eo.sel{border-color:var(–coral);background:#fff0eb;transform:scale(1.08);}
+.col-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:2px;}
+.co{width:100%;aspect-ratio:1;border-radius:50%;cursor:pointer;border:2.5px solid transparent;transition:all .2s;}
+.co.sel{border-color:var(–text);transform:scale(1.15);}
+.modal-btns{display:flex;gap:6px;margin-top:14px;}
+.m-cancel{flex:1;background:var(–warm);border:none;border-radius:10px;padding:9px;font-family:‘Noto Sans JP’,sans-serif;font-size:.8rem;color:var(–muted);cursor:pointer;}
+.m-cancel:hover{background:#f0e0d0;}
+.m-ok{flex:2;border:none;border-radius:10px;padding:9px;font-family:‘Zen Maru Gothic’,sans-serif;font-size:.83rem;font-weight:700;color:white;cursor:pointer;background:linear-gradient(135deg,var(–peach),var(–coral));box-shadow:0 4px 10px rgba(232,115,90,.25);}
+.m-ok:hover{transform:translateY(-1px);}
+
+.reset-note{text-align:center;font-size:.64rem;color:var(–muted);margin-top:12px;padding:8px;background:var(–warm);border-radius:10px;}
+.coin-float{position:fixed;pointer-events:none;font-size:1.15rem;animation:floatUp .85s ease forwards;z-index:999;}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-60px) scale(.5);}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+</style>
+
+</head>
+<body>
+
+<!-- ══ Top nav ══ -->
+
+<div class="top-nav">
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-p="daily"   onclick="switchPage('daily')"><span class="ni">☀️</span><span>毎日</span></button>
+    <button class="nav-tab"        data-p="weekly"  onclick="switchPage('weekly')"><span class="ni">📆</span><span>週間</span></button>
+    <button class="nav-tab"        data-p="monthly" onclick="switchPage('monthly')"><span class="ni">🗓</span><span>月間</span></button>
+    <button class="nav-tab"        data-p="new"     onclick="switchPage('new')"><span class="ni">🆕</span><span>きろく</span></button>
+  </div>
+</div>
+
+<!-- ══ DAILY ══ -->
+
+<div class="page active" id="pg-daily">
+<div class="container">
+  <div class="hdr"><h1 class="dc">☀️ 毎日貯金</h1><p class="sub">毎日タスクをクリアして積み上げよう</p></div>
+  <div class="shared-sav" id="sav-d">
+    <div class="sav-top"><div><div class="sav-lbl">🏺 合計貯金額</div><div class="sav-amt" id="g-amt">0<span>円</span></div></div><div class="jar">🏺</div></div>
+    <div class="prog-lbl"><span>あと <span id="g-rem">–</span>円で達成</span><span id="g-pct">–</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="g-fill" style="width:0%"></div></div>
+    <div class="sav-sub" id="g-sub"></div>
+  </div>
+  <div class="goal-card">
+    <div class="goal-hdr"><div><div class="goal-lbl">🎯 目標</div><div class="goal-row"><div class="goal-nm" id="g-nm">目標を設定してください</div><div class="goal-pr" id="g-pr"></div></div></div>
+    <button class="edit-goal-btn" onclick="toggleGoal()">編集</button></div>
+    <div class="goal-edit" id="g-edit"><input type="text" id="g-ni" placeholder="例：AirPods Pro"/>
+    <div class="goal-edit-row"><input type="number" id="g-pi" placeholder="金額（例：39800）"/><button class="btn-sv" onclick="saveGoal()">保存</button></div></div>
+  </div>
+  <div class="cal-card">
+    <div class="cal-hdr"><div class="cal-title">📅 達成カレンダー</div>
+    <div class="cal-nav"><button onclick="cMonth('d',-1)">‹</button><div class="cal-prd" id="d-cprd"></div><button onclick="cMonth('d',1)">›</button></div></div>
+    <div class="cal-grid" id="d-cgrid"></div><div class="cal-legend" id="d-cleg"></div>
+  </div>
+  <div class="tabs-wrap"><div class="tabs-sc" id="d-tabs"></div></div>
+  <div class="sec-hdr"><div class="sec-title" id="d-stitle"></div>
+    <div class="sec-right"><div class="prd-badge" id="d-badge"></div><button class="del-cat" onclick="delCat('d')">🗑</button></div></div>
+  <div class="cbanner" id="d-cb"><div>✨🎉✨</div><p>このカテゴリ全部クリア！すごい！</p></div>
+  <div class="todo-list" id="d-list"></div>
+  <div class="add-sec"><div class="add-row">
+    <input class="add-in" id="d-ni" placeholder="タスクを追加..." onkeydown="if(event.key==='Enter')addTodo('d')"/>
+    <input class="price-in" id="d-np" type="number" placeholder="円" min="1"/>
+    <button class="add-btn" id="d-ab" onclick="addTodo('d')">＋</button>
+  </div></div>
+  <div class="reset-note">📅 チェックは毎日0時にリセット（タスクは残ります）</div>
+</div>
+</div>
+
+<!-- ══ WEEKLY ══ -->
+
+<div class="page" id="pg-weekly">
+<div class="container">
+  <div class="hdr"><h1 class="wc">📆 週間貯金</h1><p class="sub">今週のタスクをクリアして積み上げよう</p></div>
+  <div class="shared-sav">
+    <div class="sav-top"><div><div class="sav-lbl">🏺 合計貯金額</div><div class="sav-amt" id="g-amt-w">0<span>円</span></div></div><div class="jar">🏦</div></div>
+    <div class="prog-lbl"><span>あと <span id="g-rem-w">–</span>円で達成</span><span id="g-pct-w">–</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="g-fill-w" style="width:0%"></div></div>
+    <div class="sav-sub" id="g-sub-w"></div>
+  </div>
+  <div class="goal-card">
+    <div class="goal-hdr"><div><div class="goal-lbl">🎯 目標</div><div class="goal-row"><div class="goal-nm" id="g-nm-w">目標を設定してください</div><div class="goal-pr" id="g-pr-w"></div></div></div>
+    <button class="edit-goal-btn" onclick="toggleGoal()">編集</button></div>
+    <div class="goal-edit" id="g-edit-w"><!-- mirror, hidden --></div>
+  </div>
+  <div class="week-card">
+    <div class="week-hdr"><div class="week-title">📅 週間カレンダー</div>
+    <div class="week-nav"><button onclick="cWeek(-1)">‹</button><div class="week-range" id="w-range"></div><button onclick="cWeek(1)">›</button></div></div>
+    <div class="week-grid" id="w-wgrid"></div><div class="cal-legend" id="w-cleg"></div>
+  </div>
+  <div class="tabs-wrap"><div class="tabs-sc" id="w-tabs"></div></div>
+  <div class="sec-hdr"><div class="sec-title" id="w-stitle"></div>
+    <div class="sec-right"><div class="prd-badge" id="w-badge"></div><button class="del-cat" onclick="delCat('w')">🗑</button></div></div>
+  <div class="cbanner" id="w-cb"><div>✨🎉✨</div><p>このカテゴリ全部クリア！すごい！</p></div>
+  <div class="todo-list" id="w-list"></div>
+  <div class="add-sec"><div class="add-row">
+    <input class="add-in" id="w-ni" placeholder="タスクを追加..." onkeydown="if(event.key==='Enter')addTodo('w')"/>
+    <input class="price-in" id="w-np" type="number" placeholder="円" min="1"/>
+    <button class="add-btn" id="w-ab" onclick="addTodo('w')">＋</button>
+  </div></div>
+  <div class="reset-note">📆 チェックは毎週月曜0時にリセット（タスクは残ります）</div>
+</div>
+</div>
+
+<!-- ══ MONTHLY ══ -->
+
+<div class="page" id="pg-monthly">
+<div class="container">
+  <div class="hdr"><h1 class="mc">🗓 月間貯金</h1><p class="sub">今月のタスクをクリアして積み上げよう</p></div>
+  <div class="shared-sav">
+    <div class="sav-top"><div><div class="sav-lbl">🏺 合計貯金額</div><div class="sav-amt" id="g-amt-m">0<span>円</span></div></div><div class="jar">🏛</div></div>
+    <div class="prog-lbl"><span>あと <span id="g-rem-m">–</span>円で達成</span><span id="g-pct-m">–</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="g-fill-m" style="width:0%"></div></div>
+    <div class="sav-sub" id="g-sub-m"></div>
+  </div>
+  <div class="goal-card">
+    <div class="goal-hdr"><div><div class="goal-lbl">🎯 目標</div><div class="goal-row"><div class="goal-nm" id="g-nm-m">目標を設定してください</div><div class="goal-pr" id="g-pr-m"></div></div></div>
+    <button class="edit-goal-btn" onclick="toggleGoal()">編集</button></div>
+    <div class="goal-edit" id="g-edit-m"></div>
+  </div>
+  <div class="ms-card">
+    <div class="ms-hdr"><div class="ms-title">📅 月間カレンダー</div>
+    <div class="ms-nav"><button onclick="cMsYear(-1)">‹</button><div class="ms-yr" id="m-msyr"></div><button onclick="cMsYear(1)">›</button></div></div>
+    <div class="ms-grid" id="m-msgrid"></div><div class="cal-legend" id="m-cleg"></div>
+  </div>
+  <div class="tabs-wrap"><div class="tabs-sc" id="m-tabs"></div></div>
+  <div class="sec-hdr"><div class="sec-title" id="m-stitle"></div>
+    <div class="sec-right"><div class="prd-badge" id="m-badge"></div><button class="del-cat" onclick="delCat('m')">🗑</button></div></div>
+  <div class="cbanner" id="m-cb"><div>✨🎉✨</div><p>このカテゴリ全部クリア！すごい！</p></div>
+  <div class="todo-list" id="m-list"></div>
+  <div class="add-sec"><div class="add-row">
+    <input class="add-in" id="m-ni" placeholder="タスクを追加..." onkeydown="if(event.key==='Enter')addTodo('m')"/>
+    <input class="price-in" id="m-np" type="number" placeholder="円" min="1"/>
+    <button class="add-btn" id="m-ab" onclick="addTodo('m')">＋</button>
+  </div></div>
+  <div class="reset-note">🗓 チェックは毎月1日0時にリセット（タスクは残ります）</div>
+</div>
+</div>
+
+<!-- ══ NEW (log) ══ -->
+
+<div class="page" id="pg-new">
+<div class="new-wrap">
+  <div class="hdr"><h1 class="nc">🆕 きろく</h1><p class="sub">読んだ本・観た映画・行った場所などを記録しよう（+100円）</p></div>
+  <!-- shared savings mirror -->
+  <div class="shared-sav">
+    <div class="sav-top"><div><div class="sav-lbl">🏺 合計貯金額</div><div class="sav-amt" id="g-amt-n">0<span>円</span></div></div><div class="jar">🏺</div></div>
+    <div class="prog-lbl"><span>あと <span id="g-rem-n">–</span>円で達成</span><span id="g-pct-n">–</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="g-fill-n" style="width:0%"></div></div>
+    <div class="sav-sub" id="g-sub-n"></div>
+  </div>
+  <div class="log-tabs-wrap"><div class="log-tabs-sc" id="ltabs-sc"></div></div>
+  <div class="log-sec-hdr"><div class="log-sec-title" id="lt-title"></div>
+    <div><button class="del-ltab" onclick="delLogTab()">🗑</button></div></div>
+  <div class="log-list" id="log-list"></div>
+  <div class="log-add-form">
+    <div class="log-form-title" id="log-ftitle">📝 記録する</div>
+    <div class="log-field"><label>タイトル</label><input type="text" id="li-title" placeholder="例：ノルウェイの森"/></div>
+    <div class="log-field"><label>メモ（任意）</label><textarea id="li-note" placeholder="感想など..."></textarea></div>
+    <button class="log-submit" onclick="addLogEntry()">記録する +100円 ＋</button>
+  </div>
+</div>
+</div>
+
+<!-- ══ Cat modal ══ -->
+
+<div class="modal-ov" id="cat-modal">
+  <div class="modal">
+    <h3>📂 新しいカテゴリを追加</h3>
+    <div class="mfield"><label>カテゴリ名</label><input type="text" id="cat-ni" placeholder="例：料理、仕事..." maxlength="10"/></div>
+    <div class="mfield"><label>アイコン</label><div class="emo-grid" id="emo-grid"></div></div>
+    <div class="mfield"><label>カラー</label><div class="col-grid" id="col-grid"></div></div>
+    <div class="modal-btns"><button class="m-cancel" onclick="closeCatModal()">キャンセル</button><button class="m-ok" onclick="saveCat()">追加する</button></div>
+  </div>
+</div>
+
+<!-- ══ Log tab modal ══ -->
+
+<div class="modal-ov" id="ltab-modal">
+  <div class="modal">
+    <h3>📂 新しいタブを追加</h3>
+    <div class="mfield"><label>タブ名</label><input type="text" id="lt-ni" placeholder="例：本、映画、駅..." maxlength="10"/></div>
+    <div class="mfield"><label>アイコン</label><div class="emo-grid" id="lt-emo-grid"></div></div>
+    <div class="modal-btns"><button class="m-cancel" onclick="closeLtabModal()">キャンセル</button><button class="m-ok" onclick="saveLtab()">追加する</button></div>
+  </div>
+</div>
+
+<!-- ══ Goal modal ══ -->
+
+<div class="modal-ov" id="goal-modal">
+  <div class="modal">
+    <h3>🎯 目標を設定する</h3>
+    <div class="mfield"><label>目標の名前</label><input type="text" id="gm-ni" placeholder="例：AirPods Pro"/></div>
+    <div class="mfield"><label>金額（円）</label><input type="number" id="gm-pi" placeholder="例：39800"/></div>
+    <div class="modal-btns"><button class="m-cancel" onclick="closeGoalModal()">キャンセル</button><button class="m-ok" onclick="saveGoal()">保存</button></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════
+   CONSTANTS
+═══════════════════════════ */
+const KEY = 'chokin_v3';
+const DEF_COIN = {d:10, w:50, m:80};
+const LOG_COIN = 100;
+const EMOJIS = ['🏠','💪','📚','🍳','🎨','🎵','💼','🌿','✈️','🐾','❤️','⭐','🔥','💡','🎯','🧹','🛒','💤'];
+const LOG_EMOJIS = ['📚','🎬','🚉','🍜','🎮','🏃','🎵','🌍','🎭','🖼','🌸','☕','🍺','🏖','🎤','🏔','🛍','💊'];
+const COLORS = ['#e8735a','#5aab93','#7b6ccc','#e0954a','#5a8fd4','#c95a8a','#7ab84e','#d4a040','#5abcd4','#c06060','#60a890','#9060c0','#b08040','#4080b0','#a06080'];
+
+/* ═══════════════════════════
+   DATA DEFAULTS
+═══════════════════════════ */
+function mkD() {
+  return {
+    tabs:[{id:'life',name:'生活',icon:'🏠',color:'#e8735a'},{id:'study',name:'勉強',icon:'📚',color:'#5aab93'},{id:'exercise',name:'運動',icon:'💪',color:'#7b6ccc'}],
+    todos:{
+      life:[{id:101,text:'朝SNSを見ずに起きる',coin:10},{id:102,text:'朝洗顔する',coin:10},{id:103,text:'メイクちゃんとする',coin:10}],
+      study:[{id:201,text:'英検準一級英英テスト',coin:10},{id:202,text:'英検準一級英熟語テスト',coin:10},{id:203,text:'Duolingo2レッスン以上',coin:10},{id:204,text:'ITパスポート',coin:10}],
+      exercise:[{id:301,text:'ストレッチ（5分・YouTube）',coin:10}]
+    },
+    checks:{}
+  };
+}
+function mkW() {
+  return {
+    tabs:[{id:'life',name:'生活',icon:'🏠',color:'#e8735a'},{id:'study',name:'勉強',icon:'📚',color:'#5aab93'},{id:'exercise',name:'運動',icon:'💪',color:'#7b6ccc'}],
+    todos:{
+      life:[{id:1001,text:'コロコロする',coin:50}],
+      study:[{id:2001,text:'図書館で勉強する',coin:50}],
+      exercise:[{id:3001,text:'有酸素10分以上（YouTube）',coin:50},{id:3002,text:'走りに行く（1キロ以上）',coin:50},{id:3003,text:'筋トレ5分以上（YouTube）',coin:50}]
+    },
+    checks:{}
+  };
+}
+function mkM() {
+  return {
+    tabs:[{id:'life',name:'生活',icon:'🏠',color:'#e8735a'},{id:'study',name:'勉強',icon:'📚',color:'#5aab93'},{id:'exercise',name:'運動',icon:'💪',color:'#7b6ccc'}],
+    todos:{
+      life:[{id:4001,text:'洗面所掃除',coin:80},{id:4002,text:'シーツor布団カバー洗濯',coin:80}],
+      study:[{id:5001,text:'資格を受験する',coin:80}],
+      exercise:[{id:6001,text:'月の運動目標を達成する',coin:80}]
+    },
+    checks:{}
+  };
+}
+function mkLog() {
+  return {
+    tabs:[{id:'book',name:'本',icon:'📚'},{id:'movie',name:'映画',icon:'🎬'},{id:'place',name:'駅',icon:'🚉'}],
+    entries:{book:[],movie:[],place:[]}
+  };
+}
+
+function loadAll() {
+  const r = localStorage.getItem(KEY);
+  let base;
+  if (!r) { base = null; }
+  else { try { base = JSON.parse(r); } catch { base = null; } }
+  if (!base) base = {};
+  if (!base.d) base.d = mkD();
+  if (!base.w) base.w = mkW();
+  if (!base.m) base.m = mkM();
+  if (!base.log) base.log = mkLog();
+  // shared
+  if (base.savings === undefined) base.savings = 0;
+  if (!base.goal) base.goal = {name:'', price:0};
+  return base;
+}
+function saveAll() { localStorage.setItem(KEY, JSON.stringify(A)); }
+
+let A = loadAll();
+
+/* ═══════════════════════════
+   PERIOD KEYS
+═══════════════════════════ */
+function todayStr()  { const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function weekStr()   {
+  const d=new Date(),day=d.getDay();
+  const m=new Date(d);m.setHours(0,0,0,0);m.setDate(d.getDate()-(day===0?6:day-1));
+  return 'W'+m.getFullYear()+'-'+(m.getMonth()+1)+'-'+m.getDate();
+}
+function monthStr()  { const d=new Date(); return 'M'+d.getFullYear()+'-'+(d.getMonth()+1); }
+function pk(pfx)     { return pfx==='d'?todayStr():pfx==='w'?weekStr():monthStr(); }
+
+function periodLabel(pfx) {
+  const d=new Date(),dows=['日','月','火','水','木','金','土'];
+  if (pfx==='d') return (d.getMonth()+1)+'/'+d.getDate()+'（'+dows[d.getDay()]+'）';
+  if (pfx==='w') {
+    const day=d.getDay();const m=new Date(d);m.setDate(d.getDate()-(day===0?6:day-1));
+    const s=new Date(m);s.setDate(m.getDate()+6);
+    return (m.getMonth()+1)+'/'+m.getDate()+'〜'+(s.getMonth()+1)+'/'+s.getDate();
+  }
+  return new Date().getFullYear()+'年'+(new Date().getMonth()+1)+'月';
+}
+
+/* ═══════════════════════════
+   PAGE SWITCHING
+═══════════════════════════ */
+let curPage = 'd';
+const curCat = {d:'life',w:'life',m:'life'};
+
+function switchPage(key) {
+  const map={daily:'d',weekly:'w',monthly:'m',new:'n'};
+  const pfx=map[key];
+  curPage=pfx;
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.getElementById('pg-'+key).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(function(b){b.classList.toggle('active',b.dataset.p===key);});
+  if(pfx==='n'){renderLogPage();updateSharedSav('n');return;}
+  refreshPage(pfx);
+}
+
+function refreshPage(pfx) {
+  const pg=A[pfx];
+  if(!pg.tabs.find(function(t){return t.id===curCat[pfx];})) curCat[pfx]=pg.tabs[0]?.id||'';
+  renderCatTabs(pfx);renderTodos(pfx);updateSharedSav(pfx);
+  if(pfx==='d') renderMonthCal('d');
+  else if(pfx==='w') renderWeekCal();
+  else renderMonthlySummary();
+  document.getElementById(pfx+'-badge').textContent=periodLabel(pfx);
+}
+
+/* ═══════════════════════════
+   SHARED SAVINGS
+═══════════════════════════ */
+function updateSharedSav(pfx) {
+  const s=A.savings, g=A.goal.price||0;
+  const sfx = pfx==='n'?'-n': pfx==='w'?'-w': pfx==='m'?'-m':'';
+  const amtId = pfx==='d'?'g-amt':(pfx==='n'?'g-amt-n':'g-amt-'+pfx);
+  const remId = pfx==='d'?'g-rem':(pfx==='n'?'g-rem-n':'g-rem-'+pfx);
+  const pctId = pfx==='d'?'g-pct':(pfx==='n'?'g-pct-n':'g-pct-'+pfx);
+  const filId = pfx==='d'?'g-fill':(pfx==='n'?'g-fill-n':'g-fill-'+pfx);
+  const subId = pfx==='d'?'g-sub':(pfx==='n'?'g-sub-n':'g-sub-'+pfx);
+  const nmId  = pfx==='d'?'g-nm':(pfx==='n'?null:'g-nm-'+pfx);
+  const prId  = pfx==='d'?'g-pr':(pfx==='n'?null:'g-pr-'+pfx);
+
+  el(amtId).innerHTML=s.toLocaleString()+'<span>円</span>';
+  if(g>0){
+    const pct=Math.min(100,Math.round(s/g*100));
+    el(filId).style.width=pct+'%';el(pctId).textContent=pct+'%';
+    el(remId).textContent=Math.max(0,g-s).toLocaleString();
+  }else{
+    el(filId).style.width='0%';el(pctId).textContent='–';el(remId).textContent='目標未設定';
+  }
+  // sub breakdown
+  const sub=el(subId);if(!sub)return;
+  const dSum=sumPage('d'),wSum=sumPage('w'),mSum=sumPage('m'),lSum=A.log.logTotal||0;
+  sub.innerHTML='<span>☀️毎日 '+dSum+'円</span><span>📆週間 '+wSum+'円</span><span>🗓月間 '+mSum+'円</span><span>🆕きろく '+lSum+'円</span>';
+  if(nmId&&el(nmId)){
+    el(nmId).textContent=A.goal.name||'目標を設定してください';
+    if(prId&&el(prId)) el(prId).textContent=A.goal.price>0?A.goal.price.toLocaleString()+'円':'';
+  }
+}
+
+function sumPage(pfx) {
+  // sum savings contributed by this page
+  return A[pfx+'Sum']||0;
+}
+
+function allUpdateSav() {
+  // Recompute total from page sums + log
+  A.savings = (A.dSum||0)+(A.wSum||0)+(A.mSum||0)+(A.log.logTotal||0);
+  saveAll();
+  ['d','w','m','n'].forEach(function(p){
+    try{updateSharedSav(p);}catch(e){}
+  });
+}
+
+/* ═══════════════════════════
+   GOAL (shared modal)
+═══════════════════════════ */
+function toggleGoal() { document.getElementById('gm-ni').value=A.goal.name; document.getElementById('gm-pi').value=A.goal.price||''; document.getElementById('goal-modal').classList.add('open'); }
+function closeGoalModal() { document.getElementById('goal-modal').classList.remove('open'); }
+function saveGoal() {
+  const name=document.getElementById('gm-ni').value.trim();
+  const price=parseInt(document.getElementById('gm-pi').value)||0;
+  if(!name)return;
+  A.goal={name,price};saveAll();closeGoalModal();
+  ['d','w','m','n'].forEach(function(p){try{updateSharedSav(p);}catch(e){}});
+}
+
+/* ═══════════════════════════
+   CAT TABS
+═══════════════════════════ */
+function renderCatTabs(pfx) {
+  const pg=A[pfx],sc=el(pfx+'-tabs'),pkey=pk(pfx);
+  sc.innerHTML='';
+  pg.tabs.forEach(function(tab){
+    const checks=(pg.checks[pkey]&&pg.checks[pkey][tab.id])||[];
+    const total=(pg.todos[tab.id]||[]).length;
+    const act=tab.id===curCat[pfx];
+    const btn=document.createElement('button');btn.className='ctab'+(act?' active':'');
+    if(act){btn.style.background=tab.color+'22';btn.style.color=tab.color;btn.style.boxShadow='0 4px 12px '+tab.color+'30';}
+    btn.innerHTML='<span class="ci">'+tab.icon+'</span><span>'+esc(tab.name)+'</span><span class="cc">'+(total>0?checks.length+'/'+total:'')+'</span>';
+    btn.addEventListener('click',function(){curCat[pfx]=tab.id;renderCatTabs(pfx);renderTodos(pfx);});
+    sc.appendChild(btn);
+  });
+  const ab=document.createElement('button');ab.className='add-cat-btn';ab.textContent='＋';
+  ab.addEventListener('click',function(){openCatModal(pfx);});sc.appendChild(ab);
+}
+
+/* ═══════════════════════════
+   TODOS (with edit)
+═══════════════════════════ */
+function renderTodos(pfx) {
+  const pg=A[pfx],pkey=pk(pfx);
+  const cat=pg.tabs.find(function(t){return t.id===curCat[pfx];});if(!cat)return;
+  el(pfx+'-stitle').textContent=cat.icon+' '+cat.name+'のタスク';
+  const ab=el(pfx+'-ab');
+  ab.style.background='linear-gradient(135deg,'+lighten(cat.color)+','+cat.color+')';
+  ab.style.boxShadow='0 4px 10px '+cat.color+'40';
+  const todos=pg.todos[cat.id]||[];
+  const checks=(pg.checks[pkey]&&pg.checks[pkey][cat.id])||[];
+  const list=el(pfx+'-list');list.innerHTML='';
+  if(!todos.length){list.innerHTML='<div class="empty-msg">タスクを追加してみましょう！</div>';el(pfx+'-cb').classList.remove('show');return;}
+  todos.forEach(function(todo){
+    const done=checks.indexOf(todo.id)!==-1;
+    const coin=todo.coin||DEF_COIN[pfx];
+    const wrap=document.createElement('div');wrap.style.marginBottom='0';
+
+    const div=document.createElement('div');div.className='titem'+(done?' done':'');
+    if(done){div.style.background=cat.color+'15';div.style.borderColor=cat.color+'44';}
+    const chk=document.createElement('div');chk.className='tchk';
+    if(done){chk.style.background=cat.color;chk.style.borderColor=cat.color;}
+    chk.innerHTML='<svg viewBox="0 0 12 10" fill="none"><polyline points="1,5 4,8 11,1"/></svg>';
+    const txt=document.createElement('div');txt.className='ttxt';txt.textContent=todo.text;
+    const cn=document.createElement('div');cn.className='tcoin';
+    cn.style.background=cat.color+'18';cn.style.color=cat.color;cn.style.borderColor=cat.color+'33';
+    cn.textContent=done?'✓ +'+coin+'円':'+'+coin+'円';
+    const ac=document.createElement('div');ac.className='tactions';
+    const editBtn=document.createElement('button');editBtn.className='ibtn edit-btn';editBtn.title='編集';editBtn.textContent='✏️';
+    const delBtn=document.createElement('button');delBtn.className='ibtn';delBtn.title='削除';delBtn.textContent='✕';
+
+    // Inline edit row
+    const editRow=document.createElement('div');editRow.className='tedit-row';
+    const eIn=document.createElement('input');eIn.className='tedit-in';eIn.type='text';eIn.value=todo.text;eIn.placeholder='タスク名';
+    const ePr=document.createElement('input');ePr.className='tedit-price';ePr.type='number';ePr.value=coin;ePr.placeholder='円';
+    const eOk=document.createElement('button');eOk.className='tedit-ok';eOk.textContent='保存';
+
+    editBtn.addEventListener('click',function(e){e.stopPropagation();editRow.classList.toggle('open');if(editRow.classList.contains('open'))eIn.focus();});
+    eOk.addEventListener('click',function(){
+      const newText=eIn.value.trim();const newCoin=parseInt(ePr.value)||DEF_COIN[pfx];
+      if(!newText)return;
+      todo.text=newText;todo.coin=newCoin;saveAll();renderTodos(pfx);
+    });
+    eIn.addEventListener('keydown',function(e){if(e.key==='Enter')eOk.click();});
+    delBtn.addEventListener('click',function(e){e.stopPropagation();deleteTodo(pfx,todo.id);});
+    ac.appendChild(editBtn);ac.appendChild(delBtn);
+    div.appendChild(chk);div.appendChild(txt);div.appendChild(cn);div.appendChild(ac);
+    div.addEventListener('click',function(e){if(e.target===editBtn||e.target===delBtn||e.target===eOk||editRow.contains(e.target))return;toggleTodo(pfx,todo.id,div,cat.color,coin);});
+    editRow.appendChild(eIn);editRow.appendChild(ePr);editRow.appendChild(eOk);
+
+    const outer=document.createElement('div');outer.style.cssText='background:var(--card);border-radius:12px;box-shadow:0 2px 7px rgba(0,0,0,.05);margin-bottom:0;overflow:hidden;border:1.5px solid transparent;';
+    if(done){outer.style.background=cat.color+'15';outer.style.borderColor=cat.color+'44';}
+    outer.appendChild(div);outer.appendChild(editRow);
+    // remove individual box-shadow from inner div since outer has it
+    div.style.boxShadow='none';div.style.borderRadius='0';div.style.border='none';
+    list.appendChild(outer);
+  });
+  el(pfx+'-cb').classList.toggle('show',todos.length>0&&checks.length>=todos.length);
+}
+
+function toggleTodo(pfx,id,el2,color,coin){
+  const pg=A[pfx],pkey=pk(pfx),catId=curCat[pfx];
+  if(!pg.checks[pkey])pg.checks[pkey]={};
+  if(!pg.checks[pkey][catId])pg.checks[pkey][catId]=[];
+  const arr=pg.checks[pkey][catId],idx=arr.indexOf(id);
+  if(idx===-1){arr.push(id);A[pfx+'Sum']=(A[pfx+'Sum']||0)+coin;}
+  else{arr.splice(idx,1);A[pfx+'Sum']=Math.max(0,(A[pfx+'Sum']||0)-coin);}
+  allUpdateSav();
+  if(idx===-1)spawnCoin(el2);
+  if(pfx==='d')renderMonthCal('d');else if(pfx==='w')renderWeekCal();else renderMonthlySummary();
+  setTimeout(function(){renderTodos(pfx);renderCatTabs(pfx);},80);
+}
+
+function deleteTodo(pfx,id){
+  const pg=A[pfx],pkey=pk(pfx),catId=curCat[pfx];
+  const arr=(pg.checks[pkey]&&pg.checks[pkey][catId])||[];
+  const idx=arr.indexOf(id);
+  if(idx!==-1){const t=(pg.todos[catId]||[]).find(function(t){return t.id===id;});if(t)A[pfx+'Sum']=Math.max(0,(A[pfx+'Sum']||0)-(t.coin||DEF_COIN[pfx]));arr.splice(idx,1);}
+  pg.todos[catId]=(pg.todos[catId]||[]).filter(function(t){return t.id!==id;});
+  allUpdateSav();renderTodos(pfx);renderCatTabs(pfx);
+}
+
+function addTodo(pfx){
+  const ni=el(pfx+'-ni'),np=el(pfx+'-np');
+  const text=ni.value.trim();if(!text)return;
+  const coin=parseInt(np.value)||DEF_COIN[pfx];
+  const catId=curCat[pfx],pg=A[pfx];
+  if(!pg.todos[catId])pg.todos[catId]=[];
+  pg.todos[catId].push({id:Date.now()+Math.floor(Math.random()*9999),text,coin});
+  saveAll();renderTodos(pfx);renderCatTabs(pfx);ni.value='';np.value='';ni.focus();
+}
+
+function delCat(pfx){
+  const pg=A[pfx];if(pg.tabs.length<=1){alert('最後のカテゴリは削除できません');return;}
+  const cat=pg.tabs.find(function(t){return t.id===curCat[pfx];});
+  if(!cat||!confirm('「'+cat.name+'」を削除しますか？'))return;
+  pg.tabs=pg.tabs.filter(function(t){return t.id!==curCat[pfx];});
+  delete pg.todos[curCat[pfx]];
+  Object.keys(pg.checks).forEach(function(k){delete pg.checks[k][curCat[pfx]];});
+  curCat[pfx]=pg.tabs[0].id;saveAll();renderCatTabs(pfx);renderTodos(pfx);
+  if(pfx==='d')renderMonthCal('d');else if(pfx==='w')renderWeekCal();else renderMonthlySummary();
+}
+
+/* ═══════════════════════════
+   CALENDARS
+═══════════════════════════ */
+const calSt={d:{y:new Date().getFullYear(),mo:new Date().getMonth()}};
+function cMonth(pfx,d){calSt[pfx].mo+=d;if(calSt[pfx].mo>11){calSt[pfx].mo=0;calSt[pfx].y++;}if(calSt[pfx].mo<0){calSt[pfx].mo=11;calSt[pfx].y--;}renderMonthCal(pfx);}
+
+function renderMonthCal(pfx){
+  const pg=A[pfx],{y,mo}=calSt[pfx];
+  el(pfx+'-cprd').textContent=y+'年'+(mo+1)+'月';
+  const grid=el(pfx+'-cgrid');grid.innerHTML='';
+  ['日','月','火','水','木','金','土'].forEach(function(d){const e=document.createElement('div');e.className='cal-dow';e.textContent=d;grid.appendChild(e);});
+  const sdow=new Date(y,mo,1).getDay(),dim=new Date(y,mo+1,0).getDate(),pd=new Date(y,mo,0).getDate(),ts=todayStr();
+  for(let i=sdow-1;i>=0;i--){const e=document.createElement('div');e.className='cal-day omit';e.innerHTML='<span class="dn">'+(pd-i)+'</span>';grid.appendChild(e);}
+  for(let d=1;d<=dim;d++){
+    const ds=y+'-'+(mo+1)+'-'+d;
+    const e=document.createElement('div');e.className='cal-day'+(ds===ts?' today':'');
+    const dc=pg.checks[ds]||{},dr=document.createElement('div');dr.className='drow';
+    pg.tabs.forEach(function(tab){const cnt=(dc[tab.id]&&dc[tab.id].length)||0;for(let i=0;i<cnt;i++){const dot=document.createElement('div');dot.className='dot';dot.style.background=tab.color;dr.appendChild(dot);}});
+    e.innerHTML='<span class="dn">'+d+'</span>';if(dr.children.length)e.appendChild(dr);grid.appendChild(e);
+  }
+  const rem=(sdow+dim)%7===0?0:7-((sdow+dim)%7);for(let i=1;i<=rem;i++){const e=document.createElement('div');e.className='cal-day omit';e.innerHTML='<span class="dn">'+i+'</span>';grid.appendChild(e);}
+  renderLegend(pfx+'-cleg',pg.tabs);
+}
+
+let weekOff=0;
+function cWeek(d){weekOff+=d;renderWeekCal();}
+function getMon(off){const d=new Date(),day=d.getDay();const m=new Date(d);m.setHours(0,0,0,0);m.setDate(d.getDate()-(day===0?6:day-1)+off*7);return m;}
+
+function renderWeekCal(){
+  const pg=A['w'],mon=getMon(weekOff),sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  const fmt=function(d){return (d.getMonth()+1)+'/'+d.getDate();};
+  el('w-range').textContent=fmt(mon)+'〜'+fmt(sun);
+  const grid=el('w-wgrid');grid.innerHTML='';
+  const dows=['月','火','水','木','金','土','日'],ts=todayStr();
+  for(let i=0;i<7;i++){
+    const col=document.createElement('div');col.className='wcol';
+    const dow=document.createElement('div');dow.className='wdow'+(i===5?' wsat':i===6?' wsun':'');dow.textContent=dows[i];
+    const dayD=new Date(mon);dayD.setDate(mon.getDate()+i);
+    const ds=dayD.getFullYear()+'-'+(dayD.getMonth()+1)+'-'+dayD.getDate();
+    const dd=dayD.getDay();const dm=new Date(dayD);dm.setDate(dayD.getDate()-(dd===0?6:dd-1));
+    const wkD='W'+dm.getFullYear()+'-'+(dm.getMonth()+1)+'-'+dm.getDate();
+    const dc=pg.checks[wkD]||{};
+    const cell=document.createElement('div');cell.className='wcell'+(ds===ts?' wtoday':'');
+    const dn=document.createElement('div');dn.className='wdn';dn.textContent=dayD.getDate();
+    const ddots=document.createElement('div');ddots.className='wdots';
+    pg.tabs.forEach(function(tab){const cnt=(dc[tab.id]&&dc[tab.id].length)||0;for(let k=0;k<cnt;k++){const dot=document.createElement('div');dot.className='wdot';dot.style.background=tab.color;ddots.appendChild(dot);}});
+    cell.appendChild(dn);cell.appendChild(ddots);col.appendChild(dow);col.appendChild(cell);grid.appendChild(col);
+  }
+  renderLegend('w-cleg',pg.tabs);
+}
+
+let msYear=new Date().getFullYear();
+function cMsYear(d){msYear+=d;renderMonthlySummary();}
+function renderMonthlySummary(){
+  const pg=A['m'];
+  el('m-msyr').textContent=msYear+'年';
+  const grid=el('m-msgrid');grid.innerHTML='';
+  const curMo=new Date().getMonth(),curY=new Date().getFullYear();
+  for(let mo=0;mo<12;mo++){
+    const mkey='M'+msYear+'-'+(mo+1);
+    const dc=pg.checks[mkey]||{};
+    const cell=document.createElement('div');cell.className='ms-cell'+(msYear===curY&&mo===curMo?' ms-cur':'');
+    const mn=document.createElement('div');mn.className='ms-mn';mn.textContent=(mo+1)+'月';
+    const dots=document.createElement('div');dots.className='ms-dots';
+    pg.tabs.forEach(function(tab){const cnt=(dc[tab.id]&&dc[tab.id].length)||0;for(let i=0;i<cnt;i++){const dot=document.createElement('div');dot.className='ms-dot';dot.style.background=tab.color;dots.appendChild(dot);}});
+    cell.appendChild(mn);cell.appendChild(dots);grid.appendChild(cell);
+  }
+  renderLegend('m-cleg',pg.tabs);
+}
+
+function renderLegend(id,tabs){const leg=el(id);leg.innerHTML='';tabs.forEach(function(tab){const item=document.createElement('div');item.className='leg-item';item.innerHTML='<div class="leg-dot" style="background:'+tab.color+'"></div>'+esc(tab.name);leg.appendChild(item);});}
+
+/* ═══════════════════════════
+   CAT MODAL
+═══════════════════════════ */
+let modalPfx='d',selEmoji=EMOJIS[0],selColor=COLORS[0];
+function openCatModal(pfx){modalPfx=pfx;el('cat-ni').value='';el('cat-modal').classList.add('open');}
+function closeCatModal(){el('cat-modal').classList.remove('open');}
+function saveCat(){
+  const name=el('cat-ni').value.trim();if(!name){el('cat-ni').focus();return;}
+  const id='cat_'+Date.now(),pg=A[modalPfx];
+  pg.tabs.push({id,name,icon:selEmoji,color:selColor});pg.todos[id]=[];
+  saveAll();curCat[modalPfx]=id;closeCatModal();renderCatTabs(modalPfx);renderTodos(modalPfx);
+  if(modalPfx==='d')renderMonthCal('d');else if(modalPfx==='w')renderWeekCal();else renderMonthlySummary();
+}
+function initCatModal(){
+  const eg=el('emo-grid');
+  EMOJIS.forEach(function(e){const b=document.createElement('button');b.className='eo'+(e===selEmoji?' sel':'');b.textContent=e;b.addEventListener('click',function(){selEmoji=e;document.querySelectorAll('#emo-grid .eo').forEach(function(x){x.classList.remove('sel');});b.classList.add('sel');});eg.appendChild(b);});
+  const cg=el('col-grid');
+  COLORS.forEach(function(c){const b=document.createElement('button');b.className='co'+(c===selColor?' sel':'');b.style.background=c;b.addEventListener('click',function(){selColor=c;document.querySelectorAll('#col-grid .co').forEach(function(x){x.classList.remove('sel');});b.classList.add('sel');});cg.appendChild(b);});
+}
+
+/* ═══════════════════════════
+   LOG PAGE
+═══════════════════════════ */
+let curLogTab=A.log.tabs[0]?.id||'';
+let selLtEmoji=LOG_EMOJIS[0];
+
+function renderLogPage(){renderLogTabs();renderLogList();updateLogTitle();}
+
+function renderLogTabs(){
+  const sc=el('ltabs-sc');sc.innerHTML='';
+  A.log.tabs.forEach(function(tab){
+    const act=tab.id===curLogTab;
+    const b=document.createElement('button');b.className='ltab'+(act?' active':'');
+    b.textContent=tab.icon+' '+esc(tab.name);
+    b.addEventListener('click',function(){curLogTab=tab.id;renderLogTabs();renderLogList();updateLogTitle();});
+    sc.appendChild(b);
+  });
+  const ab=document.createElement('button');ab.className='add-ltab-btn';ab.textContent='＋';
+  ab.addEventListener('click',openLtabModal);sc.appendChild(ab);
+}
+
+function updateLogTitle(){
+  const tab=A.log.tabs.find(function(t){return t.id===curLogTab;});
+  if(tab){el('lt-title').textContent=tab.icon+' '+tab.name+'の記録';el('log-ftitle').textContent='📝 '+tab.name+'を記録する（+'+LOG_COIN+'円）';}
+}
+
+function renderLogList(){
+  const list=el('log-list');list.innerHTML='';
+  const tab=A.log.tabs.find(function(t){return t.id===curLogTab;});
+  if(!tab){list.innerHTML='<div class="log-empty">タブを選んでください</div>';return;}
+  const entries=(A.log.entries[curLogTab]||[]).slice().reverse();
+  if(!entries.length){list.innerHTML='<div class="log-empty">まだ記録がありません！</div>';return;}
+  entries.forEach(function(entry){
+    const item=document.createElement('div');item.className='log-item';
+    const icon=document.createElement('div');icon.className='log-icon';icon.textContent=tab.icon;
+    const body=document.createElement('div');body.className='log-body';
+    const titleEl=document.createElement('div');titleEl.className='log-title';titleEl.textContent=entry.title;
+    const meta=document.createElement('div');meta.className='log-meta';
+    const dateEl=document.createElement('div');dateEl.className='log-date';dateEl.textContent=entry.date;
+    const coin=document.createElement('div');coin.className='log-coin-badge';coin.textContent='+'+LOG_COIN+'円';
+    meta.appendChild(dateEl);meta.appendChild(coin);
+    if(entry.note){const note=document.createElement('div');note.className='log-note';note.textContent=entry.note;body.appendChild(titleEl);body.appendChild(meta);body.appendChild(note);}
+    else{body.appendChild(titleEl);body.appendChild(meta);}
+
+    // edit row
+    const editRow=document.createElement('div');editRow.className='ledit-row';
+    const eIn=document.createElement('input');eIn.className='ledit-in';eIn.type='text';eIn.value=entry.title;eIn.placeholder='タイトル';
+    const eNote=document.createElement('input');eNote.className='ledit-in';eNote.type='text';eNote.value=entry.note||'';eNote.placeholder='メモ';
+    const eBtns=document.createElement('div');eBtns.className='ledit-btns';
+    const eOk=document.createElement('button');eOk.className='ledit-ok';eOk.textContent='保存';
+    const eCancel=document.createElement('button');eCancel.className='ledit-cancel';eCancel.textContent='キャンセル';
+    eOk.addEventListener('click',function(){const t=eIn.value.trim();if(!t)return;entry.title=t;entry.note=eNote.value.trim();saveAll();renderLogList();});
+    eCancel.addEventListener('click',function(){editRow.classList.remove('open');});
+    eBtns.appendChild(eOk);eBtns.appendChild(eCancel);
+    editRow.appendChild(eIn);editRow.appendChild(eNote);editRow.appendChild(eBtns);
+
+    const ac=document.createElement('div');ac.className='log-actions';
+    const editBtn=document.createElement('button');editBtn.className='log-ibtn edit-btn';editBtn.textContent='✏️';
+    editBtn.addEventListener('click',function(){editRow.classList.toggle('open');if(editRow.classList.contains('open'))eIn.focus();});
+    const delBtn=document.createElement('button');delBtn.className='log-ibtn';delBtn.textContent='✕';
+    delBtn.addEventListener('click',function(){deleteLogEntry(entry.id);});
+    ac.appendChild(editBtn);ac.appendChild(delBtn);
+
+    const outer=document.createElement('div');outer.className='log-item';outer.style.cssText='background:var(--card);border-radius:12px;box-shadow:0 2px 7px rgba(0,0,0,.05);overflow:hidden;flex-direction:column;align-items:stretch;padding:0;';
+    const inner=document.createElement('div');inner.style.cssText='display:flex;align-items:flex-start;gap:9px;padding:11px 13px;';
+    inner.appendChild(icon);inner.appendChild(body);inner.appendChild(ac);
+    outer.appendChild(inner);outer.appendChild(editRow);
+    list.appendChild(outer);
+  });
+}
+
+function addLogEntry(){
+  const titleEl=el('li-title'),noteEl=el('li-note');
+  const title=titleEl.value.trim();if(!title)return;
+  if(!A.log.entries[curLogTab])A.log.entries[curLogTab]=[];
+  const d=new Date();
+  A.log.entries[curLogTab].push({id:Date.now()+Math.floor(Math.random()*9999),title,note:noteEl.value.trim(),date:(d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate())});
+  A.log.logTotal=(A.log.logTotal||0)+LOG_COIN;
+  allUpdateSav();titleEl.value='';noteEl.value='';renderLogList();
+  spawnCoinAt(el('log-list'));
+}
+
+function deleteLogEntry(id){
+  A.log.entries[curLogTab]=(A.log.entries[curLogTab]||[]).filter(function(e){return e.id!==id;});
+  A.log.logTotal=Math.max(0,(A.log.logTotal||0)-LOG_COIN);
+  allUpdateSav();renderLogList();
+}
+
+function delLogTab(){
+  if(A.log.tabs.length<=1){alert('最後のタブは削除できません');return;}
+  const tab=A.log.tabs.find(function(t){return t.id===curLogTab;});
+  if(!tab||!confirm('「'+tab.name+'」タブを削除しますか？記録も全て削除されます。'))return;
+  const cnt=(A.log.entries[curLogTab]||[]).length;
+  A.log.logTotal=Math.max(0,(A.log.logTotal||0)-cnt*LOG_COIN);
+  A.log.tabs=A.log.tabs.filter(function(t){return t.id!==curLogTab;});
+  delete A.log.entries[curLogTab];
+  curLogTab=A.log.tabs[0].id;allUpdateSav();renderLogPage();
+}
+
+/* log tab modal */
+function openLtabModal(){el('lt-ni').value='';el('ltab-modal').classList.add('open');}
+function closeLtabModal(){el('ltab-modal').classList.remove('open');}
+function saveLtab(){
+  const name=el('lt-ni').value.trim();if(!name){el('lt-ni').focus();return;}
+  const id='lt_'+Date.now();
+  A.log.tabs.push({id,name,icon:selLtEmoji});A.log.entries[id]=[];
+  saveAll();curLogTab=id;closeLtabModal();renderLogPage();
+}
+function initLtabModal(){
+  const eg=el('lt-emo-grid');
+  LOG_EMOJIS.forEach(function(e){const b=document.createElement('button');b.className='eo'+(e===selLtEmoji?' sel':'');b.textContent=e;b.addEventListener('click',function(){selLtEmoji=e;document.querySelectorAll('#lt-emo-grid .eo').forEach(function(x){x.classList.remove('sel');});b.classList.add('sel');});eg.appendChild(b);});
+}
+
+/* ═══════════════════════════
+   UTILS
+═══════════════════════════ */
+function el(id){return document.getElementById(id);}
+function spawnCoin(elRef){
+  const r=elRef.getBoundingClientRect();spawnCoinXY(r.left+r.width/2,r.top+window.scrollY+r.height/2);
+}
+function spawnCoinAt(elRef){
+  const r=elRef.getBoundingClientRect();spawnCoinXY(r.left+r.width/2,r.top+window.scrollY+20);
+}
+function spawnCoinXY(x,y){
+  const coin=document.createElement('div');coin.className='coin-float';coin.textContent='🪙';
+  coin.style.left=(x-12)+'px';coin.style.top=(y-12)+'px';
+  document.body.appendChild(coin);setTimeout(function(){coin.remove();},900);
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function lighten(hex){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return '#'+[r,g,b].map(function(v){return Math.round(v+(255-v)*.4).toString(16).padStart(2,'0');}).join('');}
+
+/* ═══════════════════════════
+   BOOT
+═══════════════════════════ */
+function boot(){
+  initCatModal();initLtabModal();
+  el('cat-modal').addEventListener('click',function(e){if(e.target===this)closeCatModal();});
+  el('ltab-modal').addEventListener('click',function(e){if(e.target===this)closeLtabModal();});
+  el('goal-modal').addEventListener('click',function(e){if(e.target===this)closeGoalModal();});
+  calSt['d']={y:new Date().getFullYear(),mo:new Date().getMonth()};
+  // Recompute sums from existing checks on boot (migration safety)
+  if(!A.dSum&&!A.wSum&&!A.mSum&&A.savings>0){/* keep existing savings as-is */}
+  refreshPage('d');
+}
+boot();
+</script>
+
+</body>
+</html>
